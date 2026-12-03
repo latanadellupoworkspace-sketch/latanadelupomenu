@@ -58,6 +58,15 @@
     <input id="q" type="search" placeholder="Cerca nel menu… (es. bacon, IPA)" autocomplete="off">
   </div>
 
+  <!-- Avviso allergie (richiesto dall'HACCP): sempre prima dell'elenco dei piatti -->
+  <aside class="allergy-alert" role="note">
+    <span class="allergy-ico" aria-hidden="true">⚠️</span>
+    <div>
+      <p class="allergy-title" data-i18n="allergyTitle">Allergie o intolleranze?</p>
+      <p class="allergy-text" data-i18n="allergyText">Prima di ordinare, comunicalo al <b>direttore di sala</b>. Saremo felici di consigliarti.</p>
+    </div>
+  </aside>
+
   <main id="menu" class="menu">
     <div class="loader" id="loader"><div class="paw"></div><p data-i18n="loading">Il lupo sta preparando il menu…</p></div>
   </main>

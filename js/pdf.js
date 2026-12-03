@@ -8,6 +8,8 @@ const TXT = {
     tagline: "Smash Burger  •  Birre Selezionate  •  Panini Gourmet", updated: "Menu aggiornato al ",
     allergens: "Allergeni: ", frozen: "* Prodotto surgelato", know: "Da sapere", legend: "Legenda",
     allergensTitle: "Allergeni", where: "Dove siamo", phone: "Tel. ", menu: "MENU",
+    alertTitle: "ALLERGIE O INTOLLERANZE?",
+    alertText: "Prima di ordinare, comunicalo al direttore di sala.",
     intro: "Per la tua sicurezza comunica al personale allergie e intolleranze. Elenco delle sostanze che provocano allergie o intolleranze (Reg. UE 1169/2011):",
     google: (r, n) => `Google: ${r} / 5 su ${n} recensioni`, digital: "Menu digitale: ", file: "menu-la-tana-del-lupo"
   },
@@ -15,6 +17,8 @@ const TXT = {
     tagline: "Smash Burgers  •  Selected Beers  •  Gourmet Burgers", updated: "Menu updated on ",
     allergens: "Allergens: ", frozen: "* Frozen product", know: "Good to know", legend: "Legend",
     allergensTitle: "Allergens", where: "Find us", phone: "Phone ", menu: "MENU",
+    alertTitle: "ALLERGIES OR INTOLERANCES?",
+    alertText: "Please tell our floor manager before ordering.",
     intro: "For your safety, please tell our staff about any allergies or intolerances. Substances causing allergies or intolerances (EU Reg. 1169/2011):",
     google: (r, n) => `Google: ${r} / 5 from ${n} reviews`, digital: "Digital menu: ", file: "menu-la-tana-del-lupo-ENGLISH"
   }
@@ -184,6 +188,14 @@ export async function generateMenuPdf({ categories, products, settings = {}, see
 
   // ---------- CATEGORIE ----------
   doc.addPage(); page++; paper(); header(); y = 22;
+  // avviso allergie (richiesto dall'HACCP) prima dell'elenco dei piatti
+  doc.setFillColor(252, 232, 222); doc.setDrawColor(...C.red); doc.setLineWidth(.6);
+  doc.roundedRect(M, y, CW, 15, 3, 3, "FD");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...C.red);
+  doc.text("!  " + T.alertTitle, W / 2, y + 6.2, { align: "center" });
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...C.ink);
+  doc.text(T.alertText, W / 2, y + 11.5, { align: "center" });
+  y += 21;
   for (const c of cats) {
     const items = byCat(c.id);
     if (!items.length) continue;
