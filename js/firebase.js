@@ -36,12 +36,43 @@ export const isFrozen = (p) => (p.tags || []).includes("surgelato");
 // Nome con asterisco se surgelato (senza duplicarlo se è già nel nome)
 export const displayName = (p) => (isFrozen(p) && !/\*\s*$/.test(p.name || "") ? `${p.name} *` : p.name || "");
 
+// Giorni di disponibilità: p.days = numeri dei giorni (0 = domenica … 6 = sabato, come Date.getDay()).
+// Vuoto o assente = disponibile tutti i giorni.
+export const WEEK = [1, 2, 3, 4, 5, 6, 0];   // ordine lunedì → domenica
+export const DAY_NAMES = {
+  it: ["dom", "lun", "mar", "mer", "gio", "ven", "sab"],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+};
+export const hasDays = (p) => Array.isArray(p.days) && p.days.length > 0 && p.days.length < 7;
+// "lun–gio", "ven–dom", "lun, mer" …
+export function daysLabel(days, lang = "it") {
+  const names = DAY_NAMES[lang] || DAY_NAMES.it;
+  const on = WEEK.map((d) => days.includes(d));
+  const runs = [];
+  for (let i = 0; i < 7; i++) {
+    if (!on[i]) continue;
+    let j = i;
+    while (j + 1 < 7 && on[j + 1]) j++;
+    runs.push(j - i >= 2 ? `${names[WEEK[i]]}–${names[WEEK[j]]}` : WEEK.slice(i, j + 1).map((d) => names[d]).join(", "));
+    i = j;
+  }
+  return runs.join(", ");
+}
+// Il locale chiude alle 2: fino alle 5 di notte conta ancora come il giorno prima
+export const serviceDay = () => new Date(Date.now() - 5 * 3600e3).getDay();
+export const availableToday = (p) => !hasDays(p) || p.days.includes(serviceDay());
+
 // Prodotti preparati in js/updates.js ma non ancora salvati nel database (vengono salvati al primo login admin):
 // li mostriamo già nel menu, senza duplicare quelli esistenti.
 function withPending(products, applied, { UPDATES = [] } = {}) {
+  const pending = UPDATES.filter((u) => !applied.includes(u.id));
+  // modifiche a prodotti esistenti (es. giorni di disponibilità) non ancora salvate
+  const sets = new Map();
+  pending.flatMap((u) => u.set || []).forEach((s) => sets.set(s.id, { ...(sets.get(s.id) || {}), ...s.data }));
+  if (sets.size) products = products.map((p) => (sets.has(p.id) ? { ...p, ...sets.get(p.id) } : p));
   const ids = new Set(products.map((p) => p.id));
   const names = new Set(products.map((p) => (p.name || "").trim().toLowerCase()));
-  const extra = UPDATES.filter((u) => !applied.includes(u.id)).flatMap((u) => u.add || [])
+  const extra = pending.flatMap((u) => u.add || [])
     .filter((p) => !ids.has(p.id) && !names.has(p.data.name.trim().toLowerCase()))
     .map((p) => ({ id: p.id, ...p.data }));
   return products.concat(extra);

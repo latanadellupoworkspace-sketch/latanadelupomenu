@@ -562,6 +562,8 @@
     "loading": "The wolf is preparing the menu…",
     "translatedFrom": "Some dishes are described in Italian – please ask our staff.",
     "allergyTitle": "Allergies or intolerances?",
-    "allergyText": "Please tell our floor manager before ordering. We will be happy to help."
+    "allergyText": "Please tell our floor manager before ordering. We will be happy to help.",
+    "onlyDays": "Only",
+    "notToday": "Not available today"
   }
 }

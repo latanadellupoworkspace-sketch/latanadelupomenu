@@ -1,6 +1,7 @@
 // Modifiche al menu preparate da Ivan.
 // Ogni blocco viene applicato UNA sola volta, in automatico, al primo accesso all'area admin
 // (l'id viene salvato in settings/general.appliedUpdates). Un prodotto già presente non viene duplicato.
+// add = nuovi prodotti; set = campi da cambiare su prodotti esistenti (per id).
 export const UPDATES = [
   {
     id: "2026-10-31-hotdog-crauti-souffle-fiordilatte",
@@ -35,6 +36,14 @@ export const UPDATES = [
           allergens: ["latte"]   // gelato al fior di latte
         }
       }
+    ]
+  },
+  {
+    // Grigliata (Wolf misto carne) e fagioli alla messicana: disponibili solo dal lunedì al giovedì
+    id: "2026-12-14-giorni-grigliata-fagioli",
+    set: [
+      { id: "YPlOUitu54zjBWOswPLt", data: { days: [1, 2, 3, 4] } },   // Wolf misto carne con verdure e patate a forno
+      { id: "kgPfWpwIXSAgMbJ5PXEh", data: { days: [1, 2, 3, 4] } }    // Fagioli alla messicana con salsiccia
     ]
   }
 ];

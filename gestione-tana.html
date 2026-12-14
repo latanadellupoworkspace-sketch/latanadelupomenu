@@ -146,6 +146,13 @@
         <li>Nel menu comparirà con la scritta <b>Esaurito</b>. Domani rimetti la spunta.</li></ol>
       </details>
 
+      <details><summary>📅 Un piatto si fa solo in certi giorni (es. solo nel weekend)</summary>
+        <ol><li>Tocca il piatto e scendi fino a <b>📅 Giorni in cui è disponibile</b>.</li>
+        <li>Scegli <b>Dal</b> … <b>Al</b> … (es. dal Venerdì alla Domenica), oppure tocca <b>Solo weekend</b> o <b>Lun–gio</b>, oppure spunta i giorni uno per uno.</li>
+        <li>Premi <b>Salva</b>. Nel menu il piatto avrà la scritta <b>📅 Solo ven–dom</b>; negli altri giorni resta visibile ma con <b>Non disponibile oggi</b>, da solo, senza dover fare niente.</li>
+        <li>Per renderlo di nuovo sempre disponibile tocca <b>Tutti i giorni</b> e salva.</li></ol>
+      </details>
+
       <details><summary>🙈 Togliere un piatto dal menu</summary>
         <ul><li><b>Per un po'</b>: togli la spunta a <b>Visibile</b> e salva (resta salvato, lo rimetti quando vuoi).</li>
         <li><b>Per sempre</b>: tocca il piatto e premi il pulsante rosso <b>Elimina</b>.</li></ul>
@@ -204,6 +211,18 @@
       <div class="chipset" id="pTags"></div>
       <p class="mini-h">Allergeni</p>
       <div class="chipset" id="pAllergens"></div>
+      <p class="mini-h">📅 Giorni in cui è disponibile</p>
+      <div class="row days-range">
+        <label>Dal<select id="pDayFrom"></select></label>
+        <label>Al<select id="pDayTo"></select></label>
+      </div>
+      <div class="days-quick">
+        <button type="button" class="btn ghost sm" data-days="1,2,3,4,5,6,0">Tutti i giorni</button>
+        <button type="button" class="btn ghost sm" data-days="5,6,0">Solo weekend (ven–dom)</button>
+        <button type="button" class="btn ghost sm" data-days="1,2,3,4">Lun–gio</button>
+      </div>
+      <div class="chipset" id="pDays"></div>
+      <p class="hint small">Spunta i giorni in cui il piatto si può ordinare. Negli altri giorni nel menu resta visibile con la scritta <b>“Non disponibile oggi”</b>. Tutti spuntati = sempre disponibile.</p>
       <div class="row checks">
         <label class="check"><input type="checkbox" id="pAvail"> Disponibile</label>
         <label class="check"><input type="checkbox" id="pVisible"> Visibile</label>

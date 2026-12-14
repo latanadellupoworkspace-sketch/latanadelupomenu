@@ -1,12 +1,12 @@
 // Generazione PDF del menu (lato client, con jsPDF) a partire dai dati attuali del database.
-import { TAGS, visibleTags, isFrozen, displayName } from "./firebase.js";
+import { TAGS, visibleTags, isFrozen, displayName, hasDays, daysLabel } from "./firebase.js";
 import { loadEN, localize, tagLabel } from "./i18n.js";
 
 // Testi fissi del PDF in italiano e inglese
 const TXT = {
   it: {
     tagline: "Smash Burger  •  Birre Selezionate  •  Panini Gourmet", updated: "Menu aggiornato al ",
-    allergens: "Allergeni: ", frozen: "* Prodotto surgelato", know: "Da sapere", legend: "Legenda",
+    allergens: "Allergeni: ", onlyDays: "Disponibile solo: ", frozen: "* Prodotto surgelato", know: "Da sapere", legend: "Legenda",
     allergensTitle: "Allergeni", where: "Dove siamo", phone: "Tel. ", menu: "MENU",
     alertTitle: "ALLERGIE O INTOLLERANZE?",
     alertText: "Prima di ordinare, comunicalo al direttore di sala.",
@@ -15,7 +15,7 @@ const TXT = {
   },
   en: {
     tagline: "Smash Burgers  •  Selected Beers  •  Gourmet Burgers", updated: "Menu updated on ",
-    allergens: "Allergens: ", frozen: "* Frozen product", know: "Good to know", legend: "Legend",
+    allergens: "Allergens: ", onlyDays: "Available only: ", frozen: "* Frozen product", know: "Good to know", legend: "Legend",
     allergensTitle: "Allergens", where: "Find us", phone: "Phone ", menu: "MENU",
     alertTitle: "ALLERGIES OR INTOLERANCES?",
     alertText: "Please tell our floor manager before ordering.",
@@ -227,7 +227,8 @@ export async function generateMenuPdf({ categories, products, settings = {}, see
       const descL = p.description ? doc.splitTextToSize(clean(p.description), W - M - tx) : [];
       const tagTxt = visibleTags(p).map((k) => tagLabel(lang, k)).join(" · ");
       const algTxt = (p.allergens || []).map((id) => allergens.find((a) => a.id === id)?.name).filter(Boolean).join(", ");
-      const extra = [tagTxt, algTxt ? T.allergens + algTxt : ""].filter(Boolean);
+      const dayTxt = hasDays(p) ? T.onlyDays + daysLabel(p.days, lang) : "";
+      const extra = [dayTxt, tagTxt, algTxt ? T.allergens + algTxt : ""].filter(Boolean);
       const textH = nameL.length * 4.6 + descL.length * 3.7 + extra.length * 3.5;
       const h = Math.max(thumb ? IMG : 0, textH) + 5;
       ensure(h);
@@ -254,6 +255,7 @@ export async function generateMenuPdf({ categories, products, settings = {}, see
         doc.text(descL, tx, ty); ty += descL.length * 3.7;
       }
       doc.setFont("helvetica", "italic"); doc.setFontSize(7.5);
+      if (dayTxt) { doc.setFont("helvetica", "bolditalic"); doc.setTextColor(...C.red); doc.text(dayTxt, tx, ty); ty += 3.5; doc.setFont("helvetica", "italic"); }
       if (tagTxt) { doc.setTextColor(...C.gold); doc.text(tagTxt, tx, ty); ty += 3.5; }
       if (algTxt) { doc.setTextColor(...C.red); doc.text(T.allergens + algTxt, tx, ty); ty += 3.5; }
       y += h;

@@ -20,7 +20,8 @@ export function saveLang(l) { try { localStorage.setItem("lang", l); } catch {} 
 const IT_UI = {
   frozenNote: "* Prodotto surgelato", soldOut: "Esaurito", allergensLabel: "Allergeni",
   empty: "Nessun prodotto trovato 🐺", reviewsOn: "recensioni su",
-  reviewsChip: "⭐ Recensioni", whereChip: "📍 Dove siamo", allergensChip: "Allergeni"
+  reviewsChip: "⭐ Recensioni", whereChip: "📍 Dove siamo", allergensChip: "Allergeni",
+  onlyDays: "Solo", notToday: "Non disponibile oggi"
 };
 export const ui = (lang, key) => (lang === "en" && EN?.ui?.[key]) || IT_UI[key] || "";
 

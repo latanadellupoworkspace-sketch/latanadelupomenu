@@ -1,4 +1,4 @@
-import { loadMenu, formatPrice, TAGS, visibleTags, isFrozen, displayName } from "./firebase.js";
+import { loadMenu, formatPrice, TAGS, visibleTags, isFrozen, displayName, hasDays, daysLabel, availableToday } from "./firebase.js";
 import { loadEN, initialLang, saveLang, ui, tagLabel, localize } from "./i18n.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -41,17 +41,26 @@ const tagIcons = (p) => {
   return t.length ? `<span class="tags">${t.map((k) => `<i title="${esc(tagLabel(lang, k))}">${TAGS[k].icon}</i>`).join("")}</span>` : "";
 };
 
+// "📅 Solo lun–gio" sotto la descrizione dei piatti disponibili solo in alcuni giorni
+// negli altri giorni aggiunge "· Non disponibile oggi" (in rosso)
+const daysHTML = (p) => !hasDays(p) ? "" : availableToday(p)
+  ? `<p class="item-days">📅 ${ui(lang, "onlyDays")} ${esc(daysLabel(p.days, lang))}</p>`
+  : `<p class="item-days off">📅 ${ui(lang, "onlyDays")} ${esc(daysLabel(p.days, lang))} · <b>${ui(lang, "notToday")}</b></p>`;
+
 function itemHTML(p) {
   const img = p.image
     ? `<div class="item-img"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async"></div>`
     : "";
-  const off = p.available === false;
+  const soldOut = p.available === false;
+  const notToday = !soldOut && !availableToday(p);
+  const off = soldOut || notToday;
   return `<article class="item reveal ${p.image ? "" : "no-img"} ${off ? "unavailable" : ""}" data-id="${esc(p.id)}">
-    ${off ? `<span class="tag-out">${ui(lang, "soldOut")}</span>` : ""}
+    ${soldOut ? `<span class="tag-out">${ui(lang, "soldOut")}</span>` : ""}
     ${img}
     <div class="item-body">
       <h3 class="item-name">${esc(displayName(p))}</h3>
       ${p.description ? `<p class="item-desc">${esc(p.description)}</p>` : ""}
+      ${daysHTML(p)}
       <div class="item-foot">${tagIcons(p)}<span class="price">${formatPrice(p.price)}</span></div>
     </div>
   </article>`;
@@ -203,7 +212,7 @@ document.addEventListener("click", (e) => {
     const tg = visibleTags(p).map((k) => `<span>${TAGS[k].icon} ${esc(tagLabel(lang, k))}</span>`);
     const al = (p.allergens || []).map((id) => data.allergens?.find((a) => a.id === id)).filter(Boolean)
       .map((a) => `<span class="al">${a.icon} ${esc(a.name)}</span>`);
-    $("#mTags").innerHTML = (tg.length ? `<div>${tg.join("")}</div>` : "") +
+    $("#mTags").innerHTML = daysHTML(p) + (tg.length ? `<div>${tg.join("")}</div>` : "") +
       (isFrozen(p) ? `<p class="footnote">${ui(lang, "frozenNote")}</p>` : "") +
       (al.length ? `<p class="m-label">${ui(lang, "allergensLabel")}</p><div>${al.join("")}</div>` : "");
     $("#mPrice").innerHTML = `<span class="price">${formatPrice(p.price)}</span>`;

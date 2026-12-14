@@ -1,5 +1,5 @@
 // Import statici (niente "await" al primo livello: così funziona anche su tablet/browser meno recenti)
-import { app, db, formatPrice, TAGS, fetchSeed } from "./firebase.js";
+import { app, db, formatPrice, TAGS, fetchSeed, WEEK, hasDays, daysLabel } from "./firebase.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { collection, doc, onSnapshot, setDoc, addDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { UPDATES } from "./updates.js";
@@ -103,7 +103,7 @@ function renderProducts() {
       <div class="row-item" data-pid="${esc(p.id)}">
         ${p.image ? `<img class="thumb" src="${esc(p.image)}" alt="" loading="lazy">` : `<div class="thumb">🐺</div>`}
         <div class="info">
-          <div class="name">${esc(p.name)}${p.available === false ? '<span class="pill">Esaurito</span>' : ""}${p.visible === false ? '<span class="pill grey">Nascosto</span>' : ""}</div>
+          <div class="name">${esc(p.name)}${p.available === false ? '<span class="pill">Esaurito</span>' : ""}${p.visible === false ? '<span class="pill grey">Nascosto</span>' : ""}${hasDays(p) ? `<span class="pill gold">📅 ${esc(daysLabel(p.days))}</span>` : ""}</div>
           <div class="meta">${esc((p.description || "").slice(0, 70))}</div>
         </div>
         <div class="pr">${formatPrice(p.price)}</div>
@@ -166,6 +166,32 @@ async function compressImage(file, maxSide = 900) {
   return out;
 }
 
+// ---------- GIORNI DI DISPONIBILITÀ ----------
+const DAY_FULL = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
+const dayOpts = `<option value="">—</option>` + WEEK.map((d) => `<option value="${d}">${DAY_FULL[d]}</option>`).join("");
+$("#pDayFrom").innerHTML = $("#pDayTo").innerHTML = dayOpts;
+function setDays(list) {
+  document.querySelectorAll("#pDays input").forEach((i) => {
+    i.checked = list.includes(Number(i.value));
+    i.closest("label").classList.toggle("on", i.checked);
+  });
+}
+// "dal … al …": spunta tutti i giorni dell'intervallo (anche a cavallo della domenica, es. sab → lun)
+function applyRange() {
+  const f = $("#pDayFrom").value, t = $("#pDayTo").value;
+  if (f === "" || t === "") return;
+  const a = WEEK.indexOf(Number(f)), b = WEEK.indexOf(Number(t));
+  const list = [];
+  for (let i = a; ; i = (i + 1) % 7) { list.push(WEEK[i]); if (i === b) break; }
+  setDays(list);
+}
+$("#pDayFrom").addEventListener("change", applyRange);
+$("#pDayTo").addEventListener("change", applyRange);
+document.querySelectorAll("[data-days]").forEach((b) => b.addEventListener("click", () => {
+  setDays(b.dataset.days.split(",").map(Number));
+  $("#pDayFrom").value = $("#pDayTo").value = "";
+}));
+
 // ---------- PRODOTTO ----------
 let editingP = null, pImage = "";
 function setPreview(src) {
@@ -196,6 +222,10 @@ function openProduct(p) {
   seedP.then((seed) => {
     $("#pAllergens").innerHTML = seed.allergens.map((a) => chk("alg", a.id, p?.allergens?.includes(a.id), `${a.icon} ${a.name}`)).join("");
   });
+  // giorni di disponibilità (nessuno salvato = tutti i giorni)
+  const days = hasDays(p || {}) ? p.days : WEEK;
+  $("#pDays").innerHTML = WEEK.map((d) => chk("day", d, days.includes(d), DAY_FULL[d])).join("");
+  $("#pDayFrom").value = $("#pDayTo").value = "";
   setPreview(p?.image);
   $("#photoInput").value = "";
   $("#pDialog").showModal();
@@ -216,6 +246,11 @@ $("#photoInput").addEventListener("change", async (e) => {
 });
 $("#photoRemove").addEventListener("click", () => setPreview(""));
 
+// giorni spuntati; tutti o nessuno = sempre disponibile (lista vuota)
+function pickedDays() {
+  const d = [...document.querySelectorAll("#pDays input:checked")].map((i) => Number(i.value));
+  return d.length === 7 || d.length === 0 ? [] : d.sort((a, b) => WEEK.indexOf(a) - WEEK.indexOf(b));
+}
 $("#pForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const data = {
@@ -231,6 +266,7 @@ $("#pForm").addEventListener("submit", async (e) => {
     image: pImage,
     tags: [...document.querySelectorAll("#pTags input:checked")].map((i) => i.value),
     allergens: [...document.querySelectorAll("#pAllergens input:checked")].map((i) => i.value),
+    days: pickedDays(),
     updatedAt: serverTimestamp()
   };
   $("#pSave").disabled = true;
@@ -422,10 +458,16 @@ async function applyUpdates() {
         batch.set(doc(db, "products", p.id), { ...p.data, updatedAt: serverTimestamp() });
         added.push(p.data.name);
       }
+      for (const s of u.set || []) {
+        const p = products.find((x) => x.id === s.id);
+        if (!p) continue;   // prodotto eliminato nel frattempo: niente da fare
+        batch.update(doc(db, "products", s.id), { ...s.data, updatedAt: serverTimestamp() });
+        added.push(p.name + (s.data.days ? ` (📅 ${daysLabel(s.data.days)})` : ""));
+      }
     }
     batch.set(doc(db, "settings", "general"), { appliedUpdates: arrayUnion(...todo.map((u) => u.id)) }, { merge: true });
     await batch.commit();
-    if (added.length) toast("Aggiunti al menu: " + added.join(" • "));
+    if (added.length) toast("Menu aggiornato: " + added.join(" • "));
   } catch (err) { console.error(err); toast("Errore aggiornamento: " + (err.code || err.message)); applying = false; return; }
   applying = false;
 }

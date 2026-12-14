@@ -253,6 +253,9 @@ body {
   background: linear-gradient(180deg, var(--gold-hi), var(--gold) 60%, var(--gold-dk));
   box-shadow: 0 3px 0 #6b3a0c;
 }
+.item-days { font: 600 12.5px "Oswald", sans-serif; letter-spacing: .04em; color: var(--gold); margin: 6px 0 0; }
+.item-days.off b { color: #ff8a7a; font-weight: 600; }
+.item.reveal.unavailable.in { opacity: .6; }
 .item.unavailable { opacity: .5; }
 .item.unavailable .price { background: #555; color: #ddd; box-shadow: none; }
 .tag-out {
